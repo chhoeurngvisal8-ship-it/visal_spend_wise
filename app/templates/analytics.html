@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% set cur = current_user.base_currency %}
+{% block title %}Analytics{% endblock %}
+{% block actions %}
+<nav class="periods" aria-label="Period">
+  {% for n, label in periods.items() %}<a class="btn{{ ' active' if n == count }}" href="{{ url_for('analytics.index', months=n, category=category or None, end=last|ym) }}"{% if n == count %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+{% endblock %}
+{% block content %}
+<div class="range-line">
+  <a class="btn btn-icon" href="{{ url_for('analytics.index', months=count, category=category or None, end=add_months(last, -count)|ym) }}" aria-label="Earlier period"><i class="bi bi-chevron-left"></i></a>
+  <span>{{ first|month }} to {{ last|month }}</span>
+  {% if last < today.replace(day=1) %}<a class="btn btn-icon" href="{{ url_for('analytics.index', months=count, category=category or None, end=[add_months(last, count), today]|min|ym) }}" aria-label="Later period"><i class="bi bi-chevron-right"></i></a>{% endif %}
+</div>
+{% if income or expenses %}
+<section class="facts panel" aria-label="Key figures">
+  <div><h2>Average monthly spending</h2><p>{{ average|money(cur) }}</p></div>
+  <div><h2>Highest month</h2><p>{% if highest %}{{ highest.month|month }}<span class="sub">{{ highest.expenses|money(cur) }}</span>{% else %}None yet{% endif %}</p></div>
+  <div><h2>Income left after spending</h2><p>{% if kept_percent is not none %}<span{% if kept_percent < 0 %} class="text-expense"{% endif %}>{{ ("%.0f"|format(kept_percent)).replace("-", "−") }}%</span><span class="sub">{{ (income - expenses)|money(cur) }}</span>{% else %}No income yet{% endif %}</p></div>
+</section>
+
+<section class="panel">
+  <h2>Income and expenses</h2>
+  <div class="chart chart-tall"><canvas data-chart="comparison" role="img" aria-label="Income and expenses per month. The same numbers are in the table below."></canvas></div>
+  <details class="table-view"><summary>Show the numbers</summary>
+    <table class="table data-table"><thead><tr><th>Month</th><th class="text-end">Income</th><th class="text-end">Expenses</th><th class="text-end">Balance</th></tr></thead><tbody>
+    {% for r in rows %}<tr><td>{{ r.month.strftime("%b %Y") }}</td><td class="text-end">{{ r.income|money(cur) }}</td><td class="text-end">{{ r.expenses|money(cur) }}</td><td class="text-end">{{ (r.income - r.expenses)|money(cur) }}</td></tr>{% endfor %}
+    </tbody></table></details>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Monthly expenses</h2>
+    <form method="get" data-auto-submit>
+      <input type="hidden" name="months" value="{{ count }}"><input type="hidden" name="end" value="{{ last|ym }}">
+      <label class="visually-hidden" for="category">Category</label>
+      <select class="form-select" id="category" name="category"><option value="">All categories</option>{% for name in all_categories %}<option{{ " selected" if name == category }}>{{ name }}</option>{% endfor %}</select>
+      <noscript><button class="btn btn-quiet">Show</button></noscript>
+    </form></div>
+  <div class="chart"><canvas data-chart="trend" role="img" aria-label="Monthly expenses for {{ category or 'all categories' }}. The same numbers are in the table below."></canvas></div>
+  <details class="table-view"><summary>Show the numbers</summary>
+    <table class="table data-table"><thead><tr><th>Month</th><th class="text-end">{{ category or "All categories" }}</th></tr></thead><tbody>
+    {% for r in rows %}<tr><td>{{ r.month.strftime("%b %Y") }}</td><td class="text-end">{{ r.category|money(cur) }}</td></tr>{% endfor %}
+    </tbody></table></details>
+</section>
+
+<div class="grid-even">
+  <section class="panel">
+    <h2>Expenses by category</h2>
+    {% if expense_categories %}<div class="donut"><canvas data-chart="categories" role="img" aria-label="Expenses by category, listed below"></canvas></div>{{ ui.category_list(expense_categories, cur) }}
+    {% else %}{{ ui.empty("pie-chart", "No expenses in this period", "Choose a longer period or add an expense.") }}{% endif %}
+  </section>
+  <section class="panel">
+    <h2>Income by source</h2>
+    {% if income_categories %}
+    <ul class="budget-list">{% for name, amount, percent in income_categories %}<li><div class="budget-line"><span>{{ name }}</span><span class="amount">{{ amount|money(cur) }}</span></div><div class="budget-track"><div class="budget-fill fill-income" style="width: {{ percent|round(1) }}%"></div></div></li>{% endfor %}</ul>
+    {% else %}{{ ui.empty("wallet2", "No income in this period", "Add income to compare it with spending.", url_for("transactions.create", kind="income"), "Add income") }}{% endif %}
+  </section>
+</div>
+{% else %}
+<section class="panel">{{ ui.empty("bar-chart-line", "Nothing to show for these months", "Charts appear once you add income or expenses.", url_for("transactions.create"), "Add transaction") }}</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% include "_chart_scripts.html" %}{% endblock %}

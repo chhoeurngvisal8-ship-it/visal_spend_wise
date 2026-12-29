@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Savings Goals{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{{ url_for('goals.create') }}"><i class="bi bi-plus-lg"></i> New goal</a>{% endblock %}
+{% block content %}
+{% if goals %}
+<p class="muted">{{ saved|money(current_user.base_currency) }} saved across all goals</p>
+<ul class="goal-cards">
+  {% for s in goals %}{% set c = s.goal.currency %}
+  <li class="panel goal-card">
+    <h2><a class="stretched-link" href="{{ url_for('goals.detail', goal_id=s.goal.id) }}">{{ s.goal.name }}</a></h2>
+    <p class="goal-percent{{ ' text-income' if s.reached }}">{{ s.percent|round(0, 'floor')|int }}%</p>
+    {{ ui.goal_bar(s) }}
+    <p class="mb-0"><strong>{{ s.saved|money(c) }}</strong> <span class="muted">of {{ s.goal.target_amount|money(c) }}</span></p>
+    <p class="sub mb-0">{% if s.reached %}Goal reached{% elif s.goal.target_date and s.goal.target_date <= today %}Target date passed on {{ s.goal.target_date|day }}{% elif s.monthly_needed %}Save {{ s.monthly_needed|money(c) }} a month to finish by {{ s.goal.target_date|day }}{% else %}{{ s.remaining|money(c) }} to go{% endif %}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<section class="panel">{{ ui.empty("bullseye", "No savings goals yet", "Pick something to save for and track every contribution.", url_for("goals.create"), "New goal") }}</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit transaction" if record else "Add transaction" }}{% endblock %}
+{% block content %}
+<form method="post" class="panel form-panel stack" data-validate novalidate>
+  {{ form.hidden_tag() }}
+  <fieldset class="segmented" data-kind-switch="{{ form.category.id }}">
+    <legend class="visually-hidden">Type</legend>
+    {% for option in form.kind %}{{ option(class="btn-check") }}<label for="{{ option.id }}" class="btn segment-{{ option.data }}">{{ option.label.text }}</label>{% endfor %}
+  </fieldset>
+  {% if form.kind.errors %}<p class="text-expense small mb-0">Choose income or expense.</p>{% endif %}
+  {{ ui.amount_fields(form) }}
+  {{ ui.field(form.category) }}
+  {{ ui.field(form.date, max=today, min="2000-01-01") }}
+  {{ ui.field(form.description, placeholder="Lunch with friends") }}
+  <div class="form-buttons">
+    <button class="btn btn-primary">{{ "Save changes" if record else "Add transaction" }}</button>
+    {% if not record %}<button class="btn btn-quiet" name="again" value="1">Save and add another</button>{% endif %}
+    <a class="btn btn-quiet" href="{{ url_for('transactions.index') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

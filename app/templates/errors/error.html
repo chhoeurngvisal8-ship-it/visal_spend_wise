@@ -1,0 +1,5 @@
+{% extends "auth/_layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block lead %}{{ text }}{% endblock %}
+{% block form %}<a class="btn btn-primary" href="{{ url_for('dashboard.index') }}">Go to the dashboard</a>{% endblock %}

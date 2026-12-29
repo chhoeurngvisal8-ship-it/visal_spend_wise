@@ -1,0 +1,89 @@
+{# Reusable pieces of the interface. #}
+
+{% macro field(f, hint=None, class="") %}
+<div class="field {{ class }}">
+  <label class="form-label" for="{{ f.id }}">{{ f.label.text }}</label>
+  {% set css = "form-select" if f.type == "SelectField" else "form-control" %}
+  {% set bad = " is-invalid" if f.errors else "" %}
+  {{ f(class=css ~ bad, **dict(kwargs, **{"aria-describedby": f.id ~ "-help"})) }}
+  <div id="{{ f.id }}-help">
+    <div class="invalid-feedback" data-error>{{ f.errors[0] if f.errors }}</div>
+    {% if hint %}<div class="form-text">{{ hint }}</div>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro amount_fields(form) %}
+<div class="amount-row">
+  {{ field(form.amount, type="text", inputmode="decimal", autocomplete="off", placeholder="0.00", **{"data-amount": form.currency.id}) }}
+  {{ field(form.currency) }}
+</div>
+{% endmacro %}
+
+{% macro month_nav(month, endpoint, step) %}
+<nav class="month-nav" aria-label="Choose month">
+  <a class="btn btn-icon" href="{{ url_for(endpoint, month=step(month, -1)|ym) }}" aria-label="Previous month"><i class="bi bi-chevron-left"></i></a>
+  <span class="month-nav-label">{{ month|month }}</span>
+  <a class="btn btn-icon" href="{{ url_for(endpoint, month=step(month, 1)|ym) }}" aria-label="Next month"><i class="bi bi-chevron-right"></i></a>
+  {% if month|ym != today|ym %}<a class="btn btn-quiet" href="{{ url_for(endpoint) }}">This month</a>{% endif %}
+</nav>
+{% endmacro %}
+
+{% macro delete_button(url, what, detail="This can't be undone.", icon_only=True) %}
+<button type="button" class="btn {{ 'btn-icon' if icon_only else 'btn-quiet text-expense' }}" data-bs-toggle="modal" data-bs-target="#deleteModal"
+  data-delete-url="{{ url }}" data-delete-title="Delete {{ what }}?" data-delete-detail="{{ detail }}"
+  {% if icon_only %}aria-label="Delete {{ what }}" title="Delete"{% endif %}>
+  <i class="bi bi-trash3"></i>{% if not icon_only %} Delete{% endif %}
+</button>
+{% endmacro %}
+
+{% macro edit_button(url, what) %}
+<a class="btn btn-icon" href="{{ url }}" aria-label="Edit {{ what }}" title="Edit"><i class="bi bi-pencil"></i></a>
+{% endmacro %}
+
+{% macro category_icon(name) %}
+{% set info = category_info(name) %}
+<span class="cat-icon" style="--c: var(--cat-{{ info.slot }})"><i class="bi bi-{{ info.icon }}" aria-hidden="true"></i></span>
+{% endmacro %}
+
+{% macro signed_amount(t, user) %}
+<span class="amount {{ 'text-income' if t.kind == 'income' else 'text-expense' }}">{{ "+" if t.kind == "income" else "−" }}{{ t.amount|money(t.currency) }}</span>
+{% if t.currency != user.base_currency %}<span class="sub">≈ {{ to_base(t.amount, t.currency, user)|money(user.base_currency) }}</span>{% endif %}
+{% endmacro %}
+
+{# The thin upright line on the bar marks how far through the month today is. #}
+{% macro budget_bar(s, pace, currency) %}
+<div class="budget-bar budget-{{ s.level }}">
+  <div class="budget-track" role="progressbar" aria-label="{{ s.budget.category }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [s.percent|round|int, 100]|min }}" aria-valuetext="{{ s.spent|money(currency) }} of {{ s.limit|money(currency) }}">
+    <div class="budget-fill" style="width: {{ [s.percent, 100]|min|round(1) }}%"></div>
+  </div>
+  {% if pace %}<span class="budget-pace" style="left: {{ pace }}%" title="Today"></span>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro budget_state(s, currency) %}
+{% if s.level == "over" %}<span class="text-expense"><i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i> {{ (-s.remaining)|money(currency) }} over</span>
+{% elif s.level == "warning" %}<span class="text-warn"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> {{ s.remaining|money(currency) }} left</span>
+{% else %}<span class="muted">{{ s.remaining|money(currency) }} left</span>{% endif %}
+{% endmacro %}
+
+{% macro empty(icon, title, text, url=None, action=None) %}
+<div class="empty">
+  <i class="bi bi-{{ icon }}" aria-hidden="true"></i>
+  <p class="empty-title">{{ title }}</p>
+  <p class="muted">{{ text }}</p>
+  {% if url %}<a class="btn btn-primary" href="{{ url }}">{{ action }}</a>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro category_list(items, currency) %}
+<ul class="legend-list">
+  {% for name, amount, percent in items %}
+  <li><span class="dot" style="--c: var(--cat-{{ category_info(name).slot }})"></span><span class="legend-name">{{ name }}</span><span class="amount">{{ amount|money(currency) }}</span><span class="muted legend-percent">{{ "%.0f"|format(percent) if percent >= 1 else "<1" }}%</span></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro goal_bar(s) %}
+<div class="budget-track" role="progressbar" aria-label="{{ s.goal.name }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [s.percent|int, 100]|min }}"><div class="budget-fill{{ ' fill-income' if s.reached }}" style="width: {{ [s.percent, 100]|min|round(1) }}%"></div></div>
+{% endmacro %}

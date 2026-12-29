@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% set cur = current_user.base_currency %}
+{% block title %}Budgets{% endblock %}
+{% block actions %}
+{{ ui.month_nav(month, "budgets.index", add_months) }}
+<a class="btn btn-primary" href="{{ url_for('budgets.create', month=month|ym) }}"><i class="bi bi-plus-lg"></i> Add budget</a>
+{% endblock %}
+{% macro card(s) %}
+<li class="panel budget-card">
+  <div class="budget-card-head">
+    {{ ui.category_icon(s.budget.category) }}
+    <h2>{{ s.budget.category }}</h2>
+    {{ ui.edit_button(url_for("budgets.edit", budget_id=s.budget.id), s.budget.category ~ " budget") }}
+    {{ ui.delete_button(url_for("budgets.delete", budget_id=s.budget.id), s.budget.category ~ " budget", "Your transactions stay as they are.") }}
+  </div>
+  <p class="budget-figures"><strong>{{ s.spent|money(cur) }}</strong> <span class="muted">of {{ s.limit|money(cur) }}</span></p>
+  {{ ui.budget_bar(s, budget.pace, cur) }}
+  <div class="budget-line small">{{ ui.budget_state(s, cur) }}<span class="muted">{{ "%.0f"|format(s.percent) }}% used</span></div>
+  {% if s.budget.currency != cur %}<p class="sub mb-0">Set as {{ s.budget.amount|money(s.budget.currency) }}</p>{% endif %}
+</li>
+{% endmacro %}
+{% block content %}
+{% if budget.all %}
+  {% if budget.pace %}<p class="pace-key"><span></span>The line on each bar marks today. A bar that has passed it is spending faster than the month.</p>{% endif %}
+  <ul class="budget-cards">{% for s in budget.all %}{{ card(s) }}{% endfor %}</ul>
+{% else %}
+  <section class="panel">
+    {{ ui.empty("sliders", "No budget for " ~ month|month, "Set a limit for all spending, or one for each category.", url_for("budgets.create", month=month|ym), "Add budget") }}
+    {% if can_copy %}<form method="post" action="{{ url_for('budgets.copy_previous', month=month|ym) }}" class="text-center pb-4"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-quiet"><i class="bi bi-copy"></i> Copy {{ add_months(month, -1)|month }}'s budgets</button></form>{% endif %}
+  </section>
+{% endif %}
+{% if unbudgeted %}
+<section class="panel">
+  <h2>Spending without a limit</h2>
+  <ul class="rows">
+    {% for name, amount, _ in unbudgeted %}
+    <li>{{ ui.category_icon(name) }}<span class="row-main">{{ name }}</span><span class="amount">{{ amount|money(cur) }}</span><a class="btn btn-quiet btn-sm" href="{{ url_for('budgets.create', month=month|ym, category=name) }}">Set limit</a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

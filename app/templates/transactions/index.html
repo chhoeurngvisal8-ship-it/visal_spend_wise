@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% set cur = current_user.base_currency %}
+{% block title %}Transactions{% endblock %}
+{% block actions %}
+<a class="btn btn-quiet" href="{{ url_for('transactions.create', kind='income') }}"><i class="bi bi-arrow-down-left text-income"></i> Add income</a>
+<a class="btn btn-primary" href="{{ url_for('transactions.create') }}"><i class="bi bi-plus-lg"></i> Add expense</a>
+{% endblock %}
+{% block content %}
+<form class="panel filters" method="get" data-filters>
+  <div class="filter-search"><label class="form-label" for="q">Search</label><input class="form-control" type="search" id="q" name="q" value="{{ filters.q }}" maxlength="80" placeholder="Description or category"></div>
+  <div><label class="form-label" for="kind">Type</label><select class="form-select" id="kind" name="kind">
+    {% for value, label in [("", "All"), ("expense", "Expenses"), ("income", "Income")] %}<option value="{{ value }}"{{ " selected" if filters.kind == value }}>{{ label }}</option>{% endfor %}</select></div>
+  <div><label class="form-label" for="category">Category</label><select class="form-select" id="category" name="category"><option value="">All</option>
+    {% for group, names in [("Expense", expense_categories), ("Income", income_categories)] %}<optgroup label="{{ group }}">{% for name in names %}<option{{ " selected" if filters.category == name }}>{{ name }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+  <div><label class="form-label" for="currency">Currency</label><select class="form-select" id="currency" name="currency"><option value="">All</option>
+    {% for code in CURRENCIES %}<option{{ " selected" if filters.currency == code }}>{{ code }}</option>{% endfor %}</select></div>
+  <div><label class="form-label" for="start">From</label><input class="form-control" type="date" id="start" name="start" value="{{ filters.start or '' }}"></div>
+  <div><label class="form-label" for="end">To</label><input class="form-control" type="date" id="end" name="end" value="{{ filters.end or '' }}"></div>
+  <div><label class="form-label" for="sort">Order</label><select class="form-select" id="sort" name="sort">
+    {% for value, label in [("newest", "Newest first"), ("oldest", "Oldest first")] %}<option value="{{ value }}"{{ " selected" if filters.sort == value }}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="filter-buttons"><button class="btn btn-primary">Apply</button>{% if active %}<a class="btn btn-quiet" href="{{ url_for('transactions.index') }}">Clear</a>{% endif %}</div>
+</form>
+
+<section class="panel">
+  {% if page.items %}
+  <p class="list-summary"><span>{{ page.total }} transaction{{ "s" if page.total != 1 }}</span><span>Income <strong class="text-income">{{ sums.income|money(cur) }}</strong></span><span>Expenses <strong class="text-expense">{{ sums.expense|money(cur) }}</strong></span></p>
+  <table class="table data-table">
+    <thead><tr><th>Transaction</th><th class="d-none d-md-table-cell">Category</th><th class="d-none d-md-table-cell">Date</th><th class="text-end">Amount</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+    {% for t in page.items %}
+    {% set what = t.description or t.category %}
+    <tr>
+      <td><div class="cell-main">{{ ui.category_icon(t.category) }}<div class="row-main"><span>{{ what }}</span><span class="sub d-md-none">{{ t.category }}, {{ t.date|day }}</span></div></div></td>
+      <td class="d-none d-md-table-cell">{{ t.category }}</td>
+      <td class="d-none d-md-table-cell text-nowrap">{{ t.date|day }}</td>
+      <td class="text-end">{{ ui.signed_amount(t, current_user) }}</td>
+      <td class="cell-actions">{{ ui.edit_button(url_for("transactions.edit", record_id=t.id), what) }}{{ ui.delete_button(url_for("transactions.delete", record_id=t.id), what) }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if page.pages > 1 %}
+  <nav class="pager" aria-label="Pages">
+    {% if page.has_prev %}<a class="btn btn-quiet" href="{{ url_for('transactions.index', page=page.prev_num, **active) }}"><i class="bi bi-chevron-left"></i> Previous</a>{% endif %}
+    <span class="muted">Page {{ page.page }} of {{ page.pages }}</span>
+    {% if page.has_next %}<a class="btn btn-quiet" href="{{ url_for('transactions.index', page=page.next_num, **active) }}">Next <i class="bi bi-chevron-right"></i></a>{% endif %}
+  </nav>
+  {% endif %}
+  {% elif page.total %}{{ ui.empty("list", "This page is empty", "Go back to the first page.", url_for("transactions.index", **active), "First page") }}
+  {% elif active %}{{ ui.empty("search", "No matches", "Try fewer filters or another word.", url_for("transactions.index"), "Clear filters") }}
+  {% else %}{{ ui.empty("receipt", "No transactions yet", "Add what you earned or spent, in dollars or riel.", url_for("transactions.create"), "Add expense") }}{% endif %}
+</section>
+{% endblock %}

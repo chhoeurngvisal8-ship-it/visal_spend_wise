@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit goal" if goal else "New goal" }}{% endblock %}
+{% block content %}
+<form method="post" class="panel form-panel stack" data-validate novalidate>
+  {{ form.hidden_tag() }}
+  {{ ui.field(form.name, placeholder="New laptop") }}
+  {{ ui.amount_fields(form) }}
+  {{ ui.field(form.target_date, hint="Set one to see how much to save each month.") }}
+  <div class="form-buttons">
+    <button class="btn btn-primary">{{ "Save changes" if goal else "Create goal" }}</button>
+    <a class="btn btn-quiet" href="{{ url_for('goals.detail', goal_id=goal.id) if goal else url_for('goals.index') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "_head.html" %}
+{% import "_macros.html" as ui with context %}
+{% block body %}
+<main class="auth">
+  <div class="auth-box">
+    <span class="brand"><img src="{{ url_for('static', filename='favicon.svg') }}" alt="" width="34" height="34">SpendWise</span>
+    <h1>{% block heading %}{% endblock %}</h1>
+    <p class="muted">{% block lead %}{% endblock %}</p>
+    {% include "_flashes.html" %}
+    {% block form %}{% endblock %}
+  </div>
+  <button type="button" class="btn btn-quiet auth-theme" data-theme-toggle><i class="bi" aria-hidden="true"></i> <span></span></button>
+</main>
+{% endblock %}

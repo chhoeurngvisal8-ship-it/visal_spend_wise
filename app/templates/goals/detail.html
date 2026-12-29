@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% set goal = status.goal %}{% set c = goal.currency %}
+{% block title %}{{ goal.name }}{% endblock %}
+{% block actions %}
+<a class="btn btn-quiet" href="{{ url_for('goals.index') }}"><i class="bi bi-chevron-left"></i> All goals</a>
+<a class="btn btn-quiet" href="{{ url_for('goals.edit', goal_id=goal.id) }}"><i class="bi bi-pencil"></i> Edit</a>
+{{ ui.delete_button(url_for("goals.delete", goal_id=goal.id), goal.name, "Its contribution history is deleted too. This can't be undone.", icon_only=False) }}
+{% endblock %}
+{% block content %}
+<section class="panel goal-hero">
+  <p class="goal-percent{{ ' text-income' if status.reached }}">{{ status.percent|round(0, 'floor')|int }}%</p>
+  <div>
+    <p><strong>{{ status.saved|money(c) }}</strong> <span class="muted">of {{ goal.target_amount|money(c) }}</span></p>
+    {{ ui.goal_bar(status) }}
+    <p class="muted mb-0">{% if status.reached %}Goal reached. Well done.{% else %}{{ status.remaining|money(c) }} to go.{% if goal.target_date and goal.target_date <= today %} The target date passed on {{ goal.target_date|day }}.{% elif status.monthly_needed %} Save {{ status.monthly_needed|money(c) }} a month to finish by {{ goal.target_date|day }}.{% endif %}{% endif %}</p>
+  </div>
+</section>
+<div class="grid-wide">
+  <section class="panel">
+    <h2>Contribution history</h2>
+    {% if goal.contributions %}
+    <ul class="rows">
+      {% for x in goal.contributions %}
+      <li>
+        <div class="row-main"><span>{{ x.note or "Contribution" }}</span><span class="sub">{{ x.date|day }}</span></div>
+        <div class="row-end"><span class="amount text-income">+{{ x.amount|money(x.currency) }}</span>{% if x.currency != c %}<span class="sub">≈ {{ convert(x.amount, x.currency, c, current_user.khr_per_usd)|money(c) }}</span>{% endif %}</div>
+        <div class="cell-actions">{{ ui.edit_button(url_for("goals.edit_contribution", contribution_id=x.id), "contribution") }}{{ ui.delete_button(url_for("goals.delete_contribution", contribution_id=x.id), "contribution of " ~ x.amount|money(x.currency)) }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}{{ ui.empty("piggy-bank", "Nothing saved yet", "Add your first contribution with the form.") }}{% endif %}
+  </section>
+  <section class="panel">
+    <h2>Add a contribution</h2>
+    <form method="post" class="stack mt-3" data-validate novalidate>
+      {{ form.hidden_tag() }}
+      {% include "goals/_contribution_fields.html" %}
+      <button class="btn btn-primary">Add contribution</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

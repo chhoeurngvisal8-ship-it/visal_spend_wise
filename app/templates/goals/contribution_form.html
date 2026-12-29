@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Edit contribution{% endblock %}
+{% block content %}
+<form method="post" class="panel form-panel stack" data-validate novalidate>
+  {{ form.hidden_tag() }}
+  <p class="muted mb-0">For {{ contribution.goal.name }}</p>
+  {% include "goals/_contribution_fields.html" %}
+  <div class="form-buttons">
+    <button class="btn btn-primary">Save changes</button>
+    <a class="btn btn-quiet" href="{{ url_for('goals.detail', goal_id=contribution.goal_id) }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

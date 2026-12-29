@@ -1,0 +1,49 @@
+{% extends "_head.html" %}
+{% import "_macros.html" as ui with context %}
+{% block body %}
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="topbar d-lg-none">
+  <button class="btn btn-icon" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open menu"><i class="bi bi-list"></i></button>
+  <a class="brand" href="{{ url_for('dashboard.index') }}"><img src="{{ url_for('static', filename='favicon.svg') }}" alt="" width="26" height="26">SpendWise</a>
+  <a class="btn btn-primary btn-icon" href="{{ url_for('transactions.create') }}" aria-label="Add transaction"><i class="bi bi-plus-lg"></i></a>
+</header>
+<aside class="sidebar offcanvas-lg offcanvas-start" id="sidebar" tabindex="-1" aria-label="Main menu">
+  <div class="sidebar-head">
+    <a class="brand" href="{{ url_for('dashboard.index') }}"><img src="{{ url_for('static', filename='favicon.svg') }}" alt="" width="30" height="30">SpendWise</a>
+    <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu"></button>
+  </div>
+  <nav class="side-nav" aria-label="Main">
+    {% for blueprint, label, icon in [
+      ("dashboard", "Dashboard", "grid-1x2"), ("transactions", "Transactions", "arrow-left-right"),
+      ("budgets", "Budgets", "sliders"), ("analytics", "Analytics", "bar-chart-line"),
+      ("goals", "Savings Goals", "bullseye"), ("reports", "Reports", "file-earmark-text"),
+      ("settings", "Settings", "gear")] %}
+    {% set active = request.blueprint == blueprint %}
+    <a href="{{ url_for(blueprint ~ '.index') }}" class="side-link{{ ' active' if active }}"{% if active %} aria-current="page"{% endif %}><i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ label }}</a>
+    {% endfor %}
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="side-link"><i class="bi bi-box-arrow-left" aria-hidden="true"></i>Logout</button>
+    </form>
+  </nav>
+  <div class="sidebar-foot">
+    <button type="button" class="side-link" data-theme-toggle data-url="{{ url_for('settings.theme') }}"><i class="bi" aria-hidden="true"></i><span></span></button>
+    <div class="who"><span>{{ current_user.name }}</span><span class="muted">{{ current_user.email }}</span></div>
+  </div>
+</aside>
+<main id="main" class="main" tabindex="-1">
+  {% include "_flashes.html" %}
+  <div class="page-head">
+    <h1>{{ self.title() }}</h1>
+    <div class="page-actions">{% block actions %}{% endblock %}</div>
+  </div>
+  {% block content %}{% endblock %}
+</main>
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="modal-body"><h2 id="deleteTitle"></h2><p class="muted mb-0" data-detail></p></div>
+    <div class="modal-footer"><button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Keep it</button><button class="btn btn-danger">Delete</button></div>
+  </form></div>
+</div>
+{% endblock %}

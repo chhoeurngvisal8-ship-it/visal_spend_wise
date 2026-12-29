@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% set cur = current_user.base_currency %}
+{% block title %}Reports{% endblock %}
+{% block actions %}
+{{ ui.month_nav(month, "reports.index", add_months) }}
+<button type="button" class="btn btn-quiet" data-print><i class="bi bi-printer"></i> Print</button>
+<a class="btn btn-primary" href="{{ url_for('reports.download', month=month|ym) }}"><i class="bi bi-download"></i> Download CSV</a>
+{% endblock %}
+{% block content %}
+<article class="panel report">
+  <header>
+    <h2>Financial report for {{ month|month }}</h2>
+    <p class="muted">{{ current_user.name }}. Totals in {{ cur }} at 1 USD = {{ current_user.khr_per_usd|money("KHR") if current_user.khr_per_usd % 1 == 0 else "%.2f ៛"|format(current_user.khr_per_usd) }}.</p>
+  </header>
+  <table class="table data-table">
+    <thead><tr><th>Summary</th><th class="text-end">{{ month.strftime("%b %Y") }}</th><th class="text-end d-none d-sm-table-cell">{{ report.previous.strftime("%b %Y") }}</th><th class="text-end">Change</th></tr></thead>
+    <tbody>{% for name, now, before, change in report.summary %}<tr><td>{{ name }}</td><td class="text-end"><strong>{{ now|money(cur) }}</strong></td><td class="text-end d-none d-sm-table-cell">{{ before|money(cur) }}</td><td class="text-end">{{ "+" if change > 0 }}{{ change|money(cur) }}</td></tr>{% endfor %}</tbody>
+  </table>
+
+  <h3>Expenses by category</h3>
+  {% if report.expenses %}
+  <table class="table data-table">
+    <thead><tr><th>Category</th><th class="text-end">Spent</th><th class="text-end d-none d-sm-table-cell">Share</th><th class="text-end">Budget</th></tr></thead>
+    <tbody>{% for name, amount, percent in report.expenses %}{% set s = report.limits.get(name) %}<tr><td>{{ name }}</td><td class="text-end">{{ amount|money(cur) }}</td><td class="text-end d-none d-sm-table-cell">{{ "%.1f"|format(percent) }}%</td><td class="text-end">{% if s %}{{ s.limit|money(cur) }}<span class="sub">{{ ui.budget_state(s, cur) }}</span>{% else %}<span class="muted">No limit</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">No expenses this month.</p>{% endif %}
+  {% if report.budget.overall %}<p>Limit for all spending: {{ report.budget.limit|money(cur) }}, {{ ui.budget_state(report.budget.overall, cur) }}</p>{% endif %}
+
+  <h3>Income by source</h3>
+  {% if report.income %}
+  <table class="table data-table"><thead><tr><th>Source</th><th class="text-end">Received</th><th class="text-end">Share</th></tr></thead>
+    <tbody>{% for name, amount, percent in report.income %}<tr><td>{{ name }}</td><td class="text-end">{{ amount|money(cur) }}</td><td class="text-end">{{ "%.1f"|format(percent) }}%</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted">No income this month.</p>{% endif %}
+
+  <h3>Savings contributions</h3>
+  {% if report.contributions %}
+  <table class="table data-table"><thead><tr><th>Goal</th><th>Date</th><th class="text-end">Amount</th></tr></thead>
+    <tbody>{% for x in report.contributions %}<tr><td>{{ x.goal.name }}{% if x.note %}<span class="sub">{{ x.note }}</span>{% endif %}</td><td class="text-nowrap">{{ x.date|day }}</td><td class="text-end">{{ x.amount|money(x.currency) }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted">Nothing added to savings this month.</p>{% endif %}
+
+  <h3>All transactions</h3>
+  {% if report.transactions %}
+  <table class="table data-table"><thead><tr><th>Date</th><th>Details</th><th class="text-end">Amount</th></tr></thead>
+    <tbody>{% for t in report.transactions %}<tr><td class="text-nowrap">{{ t.date.day }} {{ t.date.strftime("%b") }}</td><td class="text-break">{{ t.description or t.category }}{% if t.description %}<span class="sub">{{ t.category }}</span>{% endif %}</td><td class="text-end">{{ ui.signed_amount(t, current_user) }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted">No transactions this month.</p>{% endif %}
+</article>
+{% endblock %}

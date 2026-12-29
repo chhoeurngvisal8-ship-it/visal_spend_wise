@@ -1,0 +1,15 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Create an account{% endblock %}
+{% block heading %}Create your account{% endblock %}
+{% block lead %}Track dollars and riel in one place. Only you can see your records.{% endblock %}
+{% block form %}
+<form method="post" class="stack" data-validate novalidate>
+  {{ form.hidden_tag() }}
+  {{ ui.field(form.name, autocomplete="name") }}
+  {{ ui.field(form.email, type="email", autocomplete="email") }}
+  {{ ui.field(form.password, hint="At least 8 characters.", autocomplete="new-password") }}
+  {{ ui.field(form.confirm, autocomplete="new-password", **{"data-match": "password"}) }}
+  <button class="btn btn-primary w-100">Create account</button>
+</form>
+<p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+{% endblock %}

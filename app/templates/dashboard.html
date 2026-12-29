@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% set cur = current_user.base_currency %}
+{% block title %}Dashboard{% endblock %}
+{% block actions %}
+{{ ui.month_nav(month, "dashboard.index", add_months) }}
+<a class="btn btn-primary d-none d-lg-inline-flex" href="{{ url_for('transactions.create') }}"><i class="bi bi-plus-lg"></i> Add transaction</a>
+{% endblock %}
+{% block content %}
+{% for s in budget.alerts %}
+<a class="budget-alert budget-alert-{{ s.level }}" href="{{ url_for('budgets.index', month=month|ym) }}">
+  <i class="bi bi-{{ 'exclamation-octagon-fill' if s.level == 'over' else 'exclamation-triangle-fill' }}" aria-hidden="true"></i>
+  <span><strong>{{ s.budget.category }}</strong> {% if s.level == "over" %}is {{ (-s.remaining)|money(cur) }} over its {{ s.limit|money(cur) }} limit.{% else %}has used {{ "%.0f"|format(s.percent) }}% of its {{ s.limit|money(cur) }} limit.{% endif %}</span>
+</a>
+{% endfor %}
+
+<section class="summary" aria-label="Summary for {{ month|month }}">
+  <div class="panel stat stat-main">
+    <h2>Balance</h2>
+    <p class="stat-value{{ ' text-expense' if balance < 0 }}">{{ balance|money(cur) }}</p>
+    <p class="sub">All time: {{ all_time_balance|money(cur) }}</p>
+  </div>
+  <div class="panel stat">
+    <h2><i class="bi bi-arrow-down-left text-income" aria-hidden="true"></i> Income</h2>
+    <p class="stat-value text-income">{{ income|money(cur) }}</p>
+  </div>
+  <div class="panel stat">
+    <h2><i class="bi bi-arrow-up-right text-expense" aria-hidden="true"></i> Expenses</h2>
+    <p class="stat-value text-expense">{{ expenses|money(cur) }}</p>
+  </div>
+  <div class="panel stat">
+    <h2><i class="bi bi-bullseye text-blue" aria-hidden="true"></i> Savings</h2>
+    <p class="stat-value">{{ saved|money(cur) }}</p>
+    <p class="sub">All time: {{ saved_all_time|money(cur) }}</p>
+  </div>
+  <div class="panel stat">
+    <h2><i class="bi bi-sliders text-blue" aria-hidden="true"></i> Remaining budget</h2>
+    {% if budget.all %}
+    <p class="stat-value{{ ' text-expense' if budget.remaining < 0 }}">{{ budget.remaining|money(cur) }}</p>
+    <p class="sub">of {{ budget.limit|money(cur) }}</p>
+    {% else %}
+    <p class="stat-value muted">Not set</p>
+    <p class="sub"><a href="{{ url_for('budgets.create', month=month|ym) }}">Set a budget</a></p>
+    {% endif %}
+  </div>
+</section>
+
+<div class="grid-wide">
+  <section class="panel panel-chart">
+    <h2>Monthly spending</h2>
+    {% if has_history %}
+    <div class="chart"><canvas data-chart="spending" role="img" aria-label="Spending over six months: {% for l in chart_data.spending.labels %}{{ l }} {{ chart_data.spending['values'][loop.index0]|money(cur) }}{{ ', ' if not loop.last }}{% endfor %}"></canvas></div>
+    {% else %}{{ ui.empty("bar-chart", "No spending yet", "Your last six months appear here.") }}{% endif %}
+  </section>
+  <section class="panel">
+    <h2>Where it went</h2>
+    {% if categories %}
+    <div class="donut"><canvas data-chart="categories" role="img" aria-label="Spending by category in {{ month|month }}, listed below"></canvas></div>
+    {{ ui.category_list(categories, cur) }}
+    {% else %}{{ ui.empty("pie-chart", "Nothing spent in " ~ month|month, "Expenses you add are split by category here.") }}{% endif %}
+  </section>
+</div>
+
+<div class="grid-wide">
+  <section class="panel">
+    <div class="panel-head"><h2>Recent transactions</h2><a href="{{ url_for('transactions.index') }}">See all</a></div>
+    {% if recent %}
+    <ul class="rows">
+      {% for t in recent %}
+      <li>
+        {{ ui.category_icon(t.category) }}
+        <a class="row-main" href="{{ url_for('transactions.edit', record_id=t.id) }}"><span>{{ t.description or t.category }}</span><span class="sub">{% if t.description %}{{ t.category }}, {% endif %}{{ t.date|day }}</span></a>
+        <div class="row-end">{{ ui.signed_amount(t, current_user) }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}{{ ui.empty("receipt", "No transactions in " ~ month|month, "Add what you earned or spent.", url_for("transactions.create"), "Add transaction") }}{% endif %}
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Budget progress</h2><a href="{{ url_for('budgets.index', month=month|ym) }}">Manage</a></div>
+    {% if budget.all %}
+    <ul class="budget-list">
+      {% for s in budget.all[:6] %}
+      <li>
+        <div class="budget-line"><span>{{ s.budget.category }}</span><span class="small">{{ ui.budget_state(s, cur) }}</span></div>
+        {{ ui.budget_bar(s, budget.pace, cur) }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if budget.pace %}<p class="pace-key"><span></span>The line marks today, day {{ today.day }} of the month</p>{% endif %}
+    {% else %}{{ ui.empty("sliders", "No budget for " ~ month|month, "Set limits and get a warning before you pass them.", url_for("budgets.create", month=month|ym), "Set a budget") }}{% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}{% include "_chart_scripts.html" %}{% endblock %}

@@ -10,3 +10,4 @@ python-dotenv>=1.0
 tzdata
 gunicorn==27.0.1; sys_platform != "win32"
 pytest
+psycopg[binary]>=3.2,<4

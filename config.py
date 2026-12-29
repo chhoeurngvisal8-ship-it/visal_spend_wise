@@ -7,7 +7,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
-INSTANCE_DIR = BASE_DIR / "instance"
+# Vercel's project folder is read-only; only /tmp is writable
+INSTANCE_DIR = Path("/tmp/instance") if os.environ.get("VERCEL") else BASE_DIR / "instance"
 load_dotenv(BASE_DIR / ".env")
 
 
@@ -28,13 +29,25 @@ def _flag(name):
     return os.environ.get(name, "0").lower() in ("1", "true", "yes")
 
 
+def _database_url():
+    """Use DATABASE_URL if set, otherwise a local SQLite file."""
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        return f"sqlite:///{INSTANCE_DIR / 'spendwise.db'}"
+    # Hosts give postgres:// or postgresql://; SQLAlchemy needs the driver named
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 class Config:
     def __init__(self):
         INSTANCE_DIR.mkdir(exist_ok=True)
         self.SECRET_KEY = _secret_key()
-        self.SQLALCHEMY_DATABASE_URI = (
-            os.environ.get("DATABASE_URL") or f"sqlite:///{INSTANCE_DIR / 'spendwise.db'}"
-        )
+        self.SQLALCHEMY_DATABASE_URI = _database_url()
+        # Replace database connections that closed while the app was idle
+        self.SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
         self.APP_TIMEZONE = os.environ.get("APP_TIMEZONE") or "Asia/Phnom_Penh"
         self.BEHIND_PROXY = _flag("BEHIND_PROXY")
         self.SESSION_COOKIE_HTTPONLY = True

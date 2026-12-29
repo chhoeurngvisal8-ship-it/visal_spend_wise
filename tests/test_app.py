@@ -10,7 +10,7 @@ from app.models import Budget, SavingsContribution, SavingsGoal, Transaction, Us
 from app.services import finance
 from app.services.currency import convert, format_money
 from app.services.dates import add_months, month_start, today
-from config import TestConfig
+from config import Config, TestConfig
 
 
 @pytest.fixture
@@ -319,3 +319,28 @@ def test_delete_account_removes_only_own_data(app, dara, sophea, now):
 def test_unknown_page_shows_friendly_error(dara):
     response = dara.get("/nothing-here")
     assert response.status_code == 404 and b"Page not found" in response.data
+
+
+# ---------- Running on temporary servers such as Vercel ----------
+
+def _config_with(monkeypatch, **env):
+    for name in ("SECRET_KEY", "DATABASE_URL", "POSTGRES_URL"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr("config.ON_VERCEL", True)
+    return Config()
+
+
+def test_vercel_without_settings_shows_setup_page(monkeypatch):
+    page = create_app(_config_with(monkeypatch)).test_client().get("/login")
+    assert page.status_code == 503
+    assert b"SECRET_KEY and DATABASE_URL" in page.data
+
+
+def test_vercel_uses_postgres_and_secure_cookies(monkeypatch):
+    config = _config_with(monkeypatch, SECRET_KEY="x", DATABASE_URL="postgres://u:p@host/db")
+    assert config.SQLALCHEMY_DATABASE_URI == "postgresql+psycopg://u:p@host/db"
+    assert config.SESSION_COOKIE_SECURE and config.BEHIND_PROXY and not config.MISSING_SETTINGS
+    config = _config_with(monkeypatch, SECRET_KEY="x", DATABASE_URL="sqlite:////tmp/a.db")
+    assert config.MISSING_SETTINGS == ["DATABASE_URL"]

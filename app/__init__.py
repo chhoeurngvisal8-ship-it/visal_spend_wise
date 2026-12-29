@@ -4,6 +4,7 @@ from flask_login import current_user
 from flask_wtf.csrf import CSRFError
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
@@ -24,6 +25,8 @@ def _enable_sqlite_foreign_keys(connection, _record):
 def create_app(config=None):
     app = Flask(__name__)
     app.config.from_object(config or Config())
+    if app.config["MISSING_SETTINGS"]:
+        return _setup_needed(app)
     if app.config["BEHIND_PROXY"]:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
@@ -40,7 +43,27 @@ def create_app(config=None):
     _register_security_headers(app)
 
     with app.app_context():
+        _create_tables()
+    return app
+
+
+def _create_tables():
+    try:
         db.create_all()
+    except (IntegrityError, ProgrammingError):
+        # Two servers started at the same moment and both tried to create them.
+        db.create_all()
+
+
+def _setup_needed(app):
+    """Explain what is missing instead of losing people's records without warning."""
+    missing = app.config["MISSING_SETTINGS"]
+
+    @app.route("/", defaults={"path": ""})
+    @app.route("/<path:path>")
+    def setup_page(path):
+        return render_template("errors/setup.html", missing=missing), 503
+
     return app
 
 

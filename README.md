@@ -68,7 +68,23 @@ tests/               automated tests
   converted totals of past months, but never the records. New accounts start at
   4,100 riel for 1 dollar; set your own rate in Settings.
 
-## Put it online
+## Put it on Vercel
+
+Vercel's servers are temporary, so a SQLite file saved there disappears and everyone is
+logged out. SpendWise therefore uses an online Postgres database on Vercel. Your own
+computer keeps using SQLite.
+
+1. In the Vercel project, open **Storage**, create a **Neon** Postgres database and connect
+   it to the project. This adds `DATABASE_URL` for you.
+2. Open **Settings > Environment Variables** and add `SECRET_KEY`. Create the value with
+   `python3 -c "import secrets; print(secrets.token_hex(32))"`. Keep it the same from then
+   on: changing it logs everyone out.
+3. Redeploy. The tables are created on the first visit.
+
+Always open the project's main address (shown under **Domains**). Each deployment also gets
+its own address with random letters, and browsers keep a separate login for each one.
+
+## Put it on another server
 
 1. Set these environment variables on the server (see `.env.example`):
    - `SECRET_KEY`: a long random string

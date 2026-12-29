@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finish setup | SpendWise</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<main class="auth"><div class="auth-box">
+  <h1 class="mt-0">Finish setting up SpendWise</h1>
+  <p class="muted">Add {{ missing|join(" and ") }} to this project's environment variables, then redeploy. The README explains each one.</p>
+</div></main>
+</body>
+</html>
